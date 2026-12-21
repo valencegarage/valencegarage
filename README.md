@@ -3,7 +3,7 @@
 A dark-luxury hypercar atelier that runs entirely in your browser, installable
 on phone and laptop as a PWA.
 
-**Live app:** https://valencegarage.github.io/valence-garage/
+**Live app:** https://valencegarage.github.io/valencegarage/
 
 ## The six rooms
 

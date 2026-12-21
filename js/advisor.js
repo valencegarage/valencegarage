@@ -1236,9 +1236,26 @@
     if (ai.history.length && ai.history[ai.history.length - 1].role === 'user') {
       ai.history.pop();
     }
+    // Online but the AI failed or timed out: say so once, so the built-in
+    // answer is not mistaken for the full Val. (Offline has its own note.)
+    noteAiBusyOnce();
     // Answer with the conversational router so greetings, questions, and
     // profile requests all get a real reply, never a canned lecture.
     routeFallback(text);
+  }
+
+  var busyNoted = false;
+  function noteAiBusyOnce() {
+    if (busyNoted || navigator.onLine === false) return;
+    busyNoted = true;
+    var t = thread();
+    if (!t) return;
+    var note = document.createElement('p');
+    note.className = 'thread-note';
+    note.setAttribute('role', 'status');
+    note.textContent = 'The AI is not answering right now, so this reply comes from the garage ' +
+      'knowledge built into the app. Ask again in a minute for the full conversation.';
+    t.appendChild(note);
   }
 
   // ---- apply-mods parsing (tolerant, never throws) ---------------------

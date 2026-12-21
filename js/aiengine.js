@@ -61,7 +61,55 @@
 
   // ---- Gemini streaming ------------------------------------------------------
 
+  // How long to wait before giving up on the AI. Without these, a Gemini
+  // stall (seen in production: a 503 "high demand", then requests that never
+  // answered at all) left Val on "Thinking" forever, because nothing ever
+  // rejected and the offline fallback never got its turn.
+  //   FIRST_TOKEN_MS: from send to the first word of the answer. Generous,
+  //     because the model thinks silently before it writes.
+  //   IDLE_MS: the longest gap allowed between words once it has started.
+  var FIRST_TOKEN_MS = 20000;
+  var IDLE_MS = 15000;
+
+  // Wraps the raw stream with those two deadlines. If the answer stalls after
+  // some text has arrived, the partial answer is kept rather than thrown away;
+  // if nothing arrived, it rejects so callers fall back to the offline brain.
   function geminiStream(parts, onToken) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var got = '';
+    var timer = null;
+    var settled = false;
+
+    return new Promise(function (resolve, reject) {
+      function finish(fn, v) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        fn(v);
+      }
+      function arm(ms) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          try { if (ctl) ctl.abort(); } catch (e) { }
+          if (got) finish(resolve, got);
+          else finish(reject, new Error('Gemini timed out'));
+        }, ms);
+      }
+      arm(FIRST_TOKEN_MS);
+      rawStream(parts, function (t) {
+        if (settled) return;
+        got += t;
+        arm(IDLE_MS);
+        if (onToken) onToken(t);
+      }, ctl ? ctl.signal : undefined).then(function (full) {
+        finish(resolve, full);
+      }, function (err) {
+        finish(reject, err);
+      });
+    });
+  }
+
+  function rawStream(parts, onToken, signal) {
     var key = getKey();
     var url, payload;
     if (key) {
@@ -88,7 +136,8 @@
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: signal
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (t) {
