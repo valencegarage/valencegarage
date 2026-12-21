@@ -19,7 +19,9 @@
  */
 
 const ALLOWED_ORIGINS = [
-  'https://aanyascgarg-cyber.github.io',
+  'https://valencegarage.github.io',      // the app's home from v68 on
+  'https://aanyascgarg-cyber.github.io',  // old address: kept so the forwarding page and
+                                          // anyone mid-move keep a working Val
   'http://localhost:8317',
 ];
 
