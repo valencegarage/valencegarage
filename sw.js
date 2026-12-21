@@ -24,7 +24,7 @@
    and would blow the storage budget.
    ============================================================ */
 
-var VERSION = 'v69';
+var VERSION = 'v70';
 var SHELL_CACHE = 'valence-shell-' + VERSION;
 var RUNTIME_CACHE = 'valence-runtime-' + VERSION;
 

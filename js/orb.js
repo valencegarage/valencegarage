@@ -163,7 +163,11 @@
   function measure() {
     if (!host) return;
     var rect = host.getBoundingClientRect();
-    var size = Math.max(1, Math.round(rect.width || 220));
+    // A hidden tab measures 0. Keep the last good size rather than inventing
+    // one: a guessed size left the canvas wider than the orb, which pushed
+    // the whole Advisor page sideways on iPhone.
+    if (!rect.width) return;
+    var size = Math.max(1, Math.round(rect.width));
     if (size === cssSize) return;
     cssSize = size;
     half = size / 2;
@@ -335,7 +339,10 @@
 
     // Soft WIDE outer bloom halo: a broad, low-alpha ring of light around the
     // whole swirl. This is the ref's outer glow. The center is left DARK.
-    var haloR = R * 2.05;
+    // Capped at the canvas edge: at R * 2.05 the halo was ~35% larger than the
+    // canvas, so it was sliced off square and showed a faint box around the
+    // orb. The wider soft bloom beyond the canvas comes from CSS .orb-glow.
+    var haloR = Math.min(R * 2.05, half * 0.98);
     var halo = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, haloR);
     halo.addColorStop(0, rgba(GOLD, 0));
     halo.addColorStop(0.30, rgba(DEEPGOLD, 0.06 * bright));
@@ -455,6 +462,18 @@
   window.addEventListener('resize', function () {
     if (!running) { try { measure(); frameOnce(); } catch (e) {} }
   });
+
+  // The orb's size changes without any window resize: when the Advisor tab is
+  // first shown (from 0 while hidden), and between the hero, greeting and chat
+  // states. Without this, a still (reduced motion) orb that booted on a hidden
+  // tab never drew at all, and only its CSS glow ring showed.
+  if (typeof ResizeObserver === 'function' && host) {
+    try {
+      new ResizeObserver(function () {
+        if (!running) { try { measure(); frameOnce(); } catch (e) {} }
+      }).observe(host);
+    } catch (e) { }
+  }
 
   // Self-contained proof hook: advances N frames of simulated time and
   // returns a PNG data URL. Pure read, safe to leave shipped. Optional
