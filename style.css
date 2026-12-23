@@ -5494,6 +5494,7 @@ input[type="range"]:active::-moz-range-thumb {
 }
 .acct-link:hover { text-decoration: underline; }
 .acct-danger { color: #F0A99B; }
+.acct-link:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
 
 #vg-toast,
 #usage-note {

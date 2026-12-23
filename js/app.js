@@ -5,7 +5,7 @@
 
   var LS_BUILDS = 'valence-garage-builds-v2';
   var LS_CURRENT = 'valence-garage-current-v2';
-  var LS_THUMBS = 'vg-thumbs-v2';    // v2: the car alone, without the podium
+  var LS_THUMBS = 'vg-thumbs-v3';    // v3: the two Countachs were swapped before this
   var LS_UNITS = 'vg-units-v1';
 
   var ACCENTS = ['#C9A84C', '#E8D5A0', '#A02020', '#E8C8B4', '#FAF4F0', '#6E1616'];

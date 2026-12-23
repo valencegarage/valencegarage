@@ -7,8 +7,8 @@
      2. Saving everything personal to the account and keeping it the same
         on every signed-in device: builds, chats with Val, the build in
         progress, units, voice, and the Garage layout.
-     3. Moving a garage from the old web address, either straight from
-        a link (#garage=...) or with an 8 character code.
+     3. Builds saved at the old web address arrive by themselves, inside
+        the link that address forwards to (#garage=...).
 
    An account is never required. The offer appears once, after the
    first build is saved, and always from the button on the Garage.
@@ -200,8 +200,8 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  // Adds to what is here, never replaces it. The contents came through a link
-  // or a code, so everything is checked: builds by the app's own validator,
+  // Adds to what is here, never replaces it. The contents came through a link,
+  // so everything is checked: builds by the app's own validator,
   // chats rebuilt field by field as plain text.
   function bringIn(g) {
     if (!g || typeof g !== 'object') return 0;
@@ -258,10 +258,10 @@
     var u = Cloud.user();
     var card = el('div', { 'class': 'acct-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'acct-title' });
     card.appendChild(el('button', { 'class': 'acct-x', type: 'button', 'aria-label': 'Close', text: '\u00d7', on: { click: close } }));
-    (mode === 'code' ? codeView : u ? homeView : formView)(card, mode);
+    (!u ? formView : mode === 'settings' ? settingsView : mode === 'delete' ? deleteView : homeView)(card, mode);
     sheet = el('div', { id: 'acct-sheet', on: { click: function (e) { if (e.target === sheet) close(); } } }, [card]);
     document.body.appendChild(sheet);
-    var first = card.querySelector('input:not([type="checkbox"]), .acct-main');
+    var first = card.querySelector(mode === 'delete' ? '.acct-main' : 'input:not([type="checkbox"]), .acct-main');
     if (first) first.focus();
   }
 
@@ -332,25 +332,6 @@
     card.appendChild(form);
 
     card.appendChild(el('button', { type: 'button', 'class': 'acct-link', text: joining ? 'I already have an account' : 'Create an account instead', on: { click: function () { open(joining ? 'signin' : 'join'); } } }));
-    card.appendChild(el('button', { type: 'button', 'class': 'acct-link', text: 'I have a move code from the old app', on: { click: function () { open('code'); } } }));
-  }
-
-  function codeView(card) {
-    card.appendChild(el('h3', { id: 'acct-title', text: 'Move your garage' }));
-    card.appendChild(el('p', { 'class': 'acct-lead', text: 'Open the old Valence icon, tap Get a move code, and type the 8 characters here.' }));
-    var code = field('Move code', { type: 'text', required: '', maxlength: '11', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
-    var note = el('p', { 'class': 'acct-note', role: 'alert' });
-    var go = el('button', { type: 'submit', 'class': 'btn-primary acct-wide acct-main', text: 'Move it in' });
-    var form = el('form', {}, [code.row, note, go]);
-    submit(form, go, note, function () {
-      return Cloud.call('transfer_get', { code: code.input.value }).then(function (r) {
-        var n = bringIn(r.garage);
-        close();
-        moved(n);
-      });
-    });
-    card.appendChild(form);
-    card.appendChild(el('button', { type: 'button', 'class': 'acct-link', text: 'Back', on: { click: function () { open(); } } }));
   }
 
   function homeView(card) {
@@ -379,23 +360,42 @@
         else toast('Signed out. What was not saved yet stays on this device.');
       });
     } } }));
-    card.appendChild(el('button', { type: 'button', 'class': 'acct-link', text: 'I have a move code from the old app', on: { click: function () { open('code'); } } }));
-    card.appendChild(el('a', { 'class': 'acct-link', href: 'privacy.html', text: 'Privacy' }));
+    card.appendChild(linkTo('Account settings', 'settings'));
+  }
 
+  function linkTo(text, mode, extra) {
+    return el('button', { type: 'button', 'class': 'acct-link' + (extra || ''), text: text, on: { click: function () { open(mode); } } });
+  }
+
+  function settingsView(card) {
+    var u = Cloud.user();
+    card.appendChild(el('h3', { id: 'acct-title', text: 'Account settings' }));
+    card.appendChild(el('p', { 'class': 'acct-lead', text: 'Signed in as ' + u.email }));
+    card.appendChild(el('a', { 'class': 'acct-link acct-main', href: 'privacy.html', text: 'Privacy' }));
+    // The owner account runs the dashboard. The server refuses to delete it
+    // too, so this only keeps the button out of the way.
+    if (read(OWNER, null) !== u.id) card.appendChild(linkTo('Delete account', 'delete'));
+    card.appendChild(linkTo('Back', 'home'));
+  }
+
+  function deleteView(card) {
+    card.appendChild(el('h3', { id: 'acct-title', text: 'Delete your account?' }));
+    card.appendChild(el('p', { 'class': 'acct-lead', text: 'This erases your account and every build, chat and setting saved to it. It cannot be undone.' }));
+    card.appendChild(el('button', { type: 'button', 'class': 'btn-primary acct-wide acct-main', text: 'Keep my account', on: { click: function () { open('home'); } } }));
+    var sure = field('To go ahead, type DELETE', { type: 'text', maxlength: '10', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
     var note = el('p', { 'class': 'acct-note', role: 'alert' });
-    var armed = false;
-    var del = el('button', { type: 'button', 'class': 'acct-link acct-danger', text: 'Delete my account', on: { click: function () {
-      if (!armed) { armed = true; del.textContent = 'Tap again to delete it for good'; return; }
-      del.disabled = true;
-      Cloud.token().then(function (t) { return Cloud.call('delete_account', { token: t }); }).then(function () {
+    var del = el('button', { type: 'submit', 'class': 'acct-link acct-danger', text: 'Delete my account', disabled: '' });
+    sure.input.addEventListener('input', function () { del.disabled = sure.input.value.trim().toUpperCase() !== 'DELETE'; });
+    var form = el('form', {}, [sure.row, note, del]);
+    submit(form, del, note, function () {
+      return Cloud.token().then(function (t) { return Cloud.call('delete_account', { token: t }); }).then(function () {
         Cloud.signOut();
         [SYNCED, DELETED, 'vg-visitor-v1', 'vg-visit-v1'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
         close();
         toast('Your account and its data are gone. What is on this device stays.');
-      }).catch(function (e) { del.disabled = false; note.textContent = e.message; });
-    } } });
-    card.appendChild(del);
-    card.appendChild(note);
+      });
+    });
+    card.appendChild(form);
   }
 
   // ---- button and wiring ---------------------------------------------------

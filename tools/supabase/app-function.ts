@@ -4,8 +4,6 @@
 //   track            batch of anonymous usage events
 //   signup           create an account with an email and password
 //   delete_account   erase the caller's account and everything tied to it
-//   transfer_put     park a garage under a one-time code (old address, iPhone)
-//   transfer_get     collect it, which also deletes it
 //   owner_setup      first sign-in for the owner, using a one-time setup code
 //
 // verify_jwt is off because visitors have no account. Every action does its own
@@ -129,30 +127,14 @@ const actions: Record<string, (b: any, req: Request) => Promise<unknown>> = {
   async delete_account(b) {
     const user = await caller(b.token);
     if (!user) throw new Refuse(401, "Sign in first.");
+    const { data: boss, error: e0 } = await db.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (e0) throw new Error(e0.message);
+    if (boss) throw new Refuse(403, "This is the owner account, so it cannot be deleted.");
     // Usage rows first: deleting the account alone would only unlink them.
     const { error: e1 } = await db.from("visitors").delete().eq("user_id", user.id);
     const { error: e2 } = await db.auth.admin.deleteUser(user.id);
     if (e1 || e2) throw new Error((e1 || e2)!.message);
     return { ok: true };
-  },
-
-  async transfer_put(b, req) {
-    if (!(await within("p:" + (await who(req)), 10, "1 hour"))) throw new Refuse(429, "Too many tries. Wait an hour.");
-    if (!b.garage || typeof b.garage !== "object" || JSON.stringify(b.garage).length > 60_000) throw new Refuse(400, "Nothing to move.");
-    const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    const code = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => abc[x % abc.length]).join("");
-    const { error } = await db.from("transfers").insert({ code_hash: await sha(code), payload: b.garage });
-    if (error) throw new Error(error.message);
-    return { code };
-  },
-
-  async transfer_get(b, req) {
-    if (!(await within("g:" + (await who(req)), 12, "1 hour"))) throw new Refuse(429, "Too many tries. Wait an hour.");
-    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const { data } = await db.from("transfers").delete()
-      .eq("code_hash", await sha(code)).gt("expires_at", new Date().toISOString()).select("payload").maybeSingle();
-    if (!data) throw new Refuse(404, "That code is wrong, used, or older than 7 days.");
-    return { garage: data.payload };
   },
 
   async owner_setup(b, req) {

@@ -20,7 +20,7 @@
      addresses. MODELS and FONTS survive updates: they do not change.
    ============================================================ */
 
-var VERSION = 'v72';
+var VERSION = 'v73';
 var SHELL = 'valence-shell-' + VERSION;
 var MODELS = 'valence-models-v1';
 var FONTS = 'valence-fonts-v1';
