@@ -372,6 +372,7 @@
     btn.disabled = true;
     btn.textContent = 'Applied';
     btn.classList.add('applied');
+    if (window.Track) window.Track.event('val_apply');
 
     var confirm = confirmationLine(next, deltas);
     if (confirm) {
@@ -781,6 +782,7 @@
   // Master router for fallback typed input. Returns nothing; renders a reply.
   function routeFallback(text) {
     noteOfflineOnce();
+    count('offline', Date.now(), !!spokenTurn);
     var intent = classifyIntent(text);
     switch (intent) {
       case 'identity': replyIdentity(); return;
@@ -899,7 +901,7 @@
   }
 
   // ======================================================================
-  // AI CHAT. Runs on the garage's built-in AI (window.AIEngine, Gemini through
+  // AI CHAT. Runs on the garage's built-in AI (window.AIEngine, Llama through
   // the Valence Worker), so there is no key, no download, and no warmup.
   //
   // HISTORY, so nobody reintroduces the old problem: this used to load a 1B
@@ -932,7 +934,8 @@
     'THEN mention the machine currently on their stage in one short line. Do not open a greeting with',
     'a technical lecture, and do not dump numbers unless they asked for advice. Small talk is welcome:',
     'answer it briefly and naturally, then offer to help with the build.',
-    'Your voice is precise, calm, and slightly sardonic, but never rude.',
+    'Your voice is precise, calm, blunt and slightly sardonic, but never rude. Give the straight answer.',
+    'Mention road legality only when the part or the act itself is illegal, never as a routine sign-off.',
     'When the user greets you, greet them back briefly in one line, then invite a question.',
     'Always answer the exact question the user asked before offering anything extra.',
     'Be concise and use plain language. No markdown, no tables, no bullet symbols, no headings.',
@@ -1171,11 +1174,18 @@
 
   // Send typed text through the AI engine, streaming the reply. Fully wrapped:
   // any failure renders a graceful fallback answer instead.
+  // Counts that a question was answered, by what and how fast. Never the words.
+  function count(engine, since, spoken) {
+    if (window.Track) window.Track.event('val', { engine: engine, ms: Date.now() - since, spoken: spoken });
+  }
+
   function aiChat(text) {
     ai.history.push({ role: 'user', content: text });
 
     var holder = appendStreamingBubble();
     var settled = false;
+    var asked = Date.now();
+    var spoken = !!spokenTurn;
 
     // The live build travels with every turn, so the advice is always about the
     // machine actually on the stage.
@@ -1191,9 +1201,10 @@
         if (spokenTurn) showVoiceLive(holder.textNode.textContent);
         scrollThread();
       },
-      done: function (full) {
+      done: function (full, engine) {
         if (settled) return;
         settled = true;
+        count(engine, asked, spoken);
         clearThinking();
         ai.history.push({ role: 'assistant', content: full });
         trimHistory();

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy, Valence Garage</title>
+  <meta name="theme-color" content="#04090B">
+  <meta name="app-version" content="71">
+  <link rel="icon" type="image/png" href="icons/icon-192-v2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { background: #070E11; color: #E9E4DA; font: 400 16px/1.65 Montserrat, system-ui, sans-serif; }
+    main { max-width: 700px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 80px; }
+    a { color: #E0C47A; }
+    h1, h2 { font-family: 'Playfair Display', Georgia, serif; font-style: italic; color: #FAF4F0; line-height: 1.2; }
+    h1 { margin: 26px 0 6px; font-size: 38px; }
+    h2 { margin: 40px 0 10px; font-size: 24px; }
+    p, ul { margin-bottom: 14px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .date { color: #A9B3B3; font-size: 14px; }
+    .choice { margin: 22px 0; padding: 18px 20px; border: 1px solid rgba(232,213,160,.3); border-radius: 12px; background: #0B1519; }
+    .choice p { margin-bottom: 12px; }
+    button { min-height: 44px; padding: 10px 18px; border: 1px solid #C9A84C; border-radius: 10px; background: none; color: #F4EFE6; font: inherit; font-weight: 500; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    :focus-visible { outline: 2px solid #E0C47A; outline-offset: 2px; }
+    td, th { padding: 10px 12px 10px 0; border-top: 1px solid rgba(232,213,160,.16); text-align: left; vertical-align: top; font-size: 15px; }
+    th { font-weight: 600; }
+    table { width: 100%; margin-bottom: 14px; border-collapse: collapse; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="./">Back to the garage</a>
+  <h1>Privacy</h1>
+  <p class="date">In effect from December 22, 2026</p>
+  <p>Valence Garage works without an account. Your builds and your chats with Val are stored on your own device. Valence does not sell data and shows no ads.</p>
+
+  <div class="choice">
+    <p id="state">Checking your setting.</p>
+    <button id="flip" type="button" hidden></button>
+  </div>
+
+  <h2>What is counted</h2>
+  <p>If counting is on, the app gives your device a random number and records:</p>
+  <ul>
+    <li>When you visit and for how long, and which tabs and features you use</li>
+    <li>Which cars you pick and save, and when you download a spec card</li>
+    <li>How many questions you ask Val, which engine answered and how fast</li>
+    <li>Your type of device, system, browser, screen size and country, and the name of the website that sent you</li>
+    <li>Technical details of any error the app runs into</li>
+  </ul>
+  <p>If you are signed in, these are linked to your account. Your IP address is used briefly to work out your country and to block abuse. It is not saved with your visits.</p>
+
+  <h2>What is never recorded</h2>
+  <p>What you type or say to Val, your photos and your sound recordings are never stored by Valence.</p>
+
+  <h2>If you create an account</h2>
+  <p>Valence keeps your email, your name if you give one, and the builds you save, so they follow you between devices. Your password is stored only in scrambled form. Nobody, including the owner of Valence, can read it. The owner can see your name, email, and the activity listed above.</p>
+
+  <h2>Who handles your data</h2>
+  <table>
+    <tr><th>Service</th><th>What it does</th></tr>
+    <tr><td>Supabase, United States</td><td>Stores accounts, saved builds and usage counts</td></tr>
+    <tr><td>Cloudflare</td><td>Runs Val on Meta's Llama models. Your question, the last few messages, your current build and any photo you submit are sent there to be answered. It also tells the app which country you are in</td></tr>
+    <tr><td>Google Gemini</td><td>Answers when Llama is not available, with the same information. Google may use what it receives to improve its products, so do not put anything private in a question or photo</td></tr>
+    <tr><td>Your browser's maker</td><td>If you speak to Val, your browser turns speech into text, usually on Apple's or Google's servers</td></tr>
+    <tr><td>GitHub and Google Fonts</td><td>Deliver the app's files, and see your IP address when they do</td></tr>
+  </table>
+  <p>Sounds you record in the Clinic are analyzed on your device. Only the measurements are sent, to write the explanation.</p>
+
+  <h2>How long it is kept</h2>
+  <p>Usage records are deleted after 13 months. Your account and its builds are kept until you delete them. Codes for moving a garage are deleted once used, or after 7 days.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><strong>Stop counting</strong> with the button at the top of this page. That also erases what was already counted for this device. If your browser sends a Do Not Track or Global Privacy Control signal, counting is already off.</li>
+    <li><strong>Delete your account</strong> from the Account button in the Garage. Your account, synced builds and linked usage records are erased right away.</li>
+    <li><strong>Ask for a copy</strong> of your data, a correction, or anything else by writing to <a href="mailto:contact@valencecollection.com">contact@valencecollection.com</a>.</li>
+  </ul>
+  <p>In Europe and the UK, counting happens only with your consent, and your account data is used to provide the account you asked for. You can also complain to your local data protection authority.</p>
+
+  <h2>Age</h2>
+  <p>Accounts are for people aged 13 and over. If you believe a younger child has made one, write to the address above and it will be deleted.</p>
+
+  <h2>Changes</h2>
+  <p>If this page changes in a way that matters, the app will say so before the change applies to you.</p>
+</main>
+<script defer src="js/cloud.js?v=71"></script>
+<script defer src="js/track.js?v=71"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var state = document.getElementById('state'), flip = document.getElementById('flip');
+    function paint() {
+      var on = window.Track.allowed();
+      var signal = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+      state.textContent = signal ? 'Counting is off for this device, because your browser asks sites not to track you.'
+        : on ? 'Counting is on for this device.' : 'Counting is off for this device.';
+      flip.hidden = signal;
+      flip.textContent = on ? 'Stop, and erase what was counted' : 'Turn counting on';
+    }
+    flip.addEventListener('click', function () {
+      flip.disabled = true;
+      var note = document.getElementById('usage-note');
+      if (note) note.remove();
+      window.Track.choose(!window.Track.allowed()).then(paint, function (e) {
+        paint();
+        state.textContent += ' The earlier records could not be erased just now: ' + e.message;
+      }).then(function () { flip.disabled = false; });
+    });
+    paint();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Valence Owner</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#070E11">
+  <link rel="icon" type="image/png" href="../icons/icon-192-v2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=71">
+</head>
+<body>
+  <!-- Signed out, first-time setup, and wrong account all use this. -->
+  <main id="gate" hidden>
+    <img src="../assets/logo-v.png" alt="" width="64" height="64">
+    <h1 id="gate-title">Owner sign in</h1>
+    <p id="gate-lead"></p>
+    <form id="gate-form">
+      <label id="gate-email-row"><span>Email</span><input id="gate-email" type="email" autocomplete="username" required></label>
+      <label><span id="gate-pass-label">Password</span><input id="gate-pass" type="password" autocomplete="current-password" required maxlength="72"></label>
+      <p id="gate-note" role="alert"></p>
+      <button id="gate-go" type="submit">Sign in</button>
+    </form>
+    <button id="gate-out" type="button" class="quiet" hidden>Use another account</button>
+  </main>
+
+  <div id="desk" hidden>
+    <header id="top">
+      <a id="brand" href="../"><img src="../assets/logo-v.png" alt="" width="34" height="34"><span>Valence</span></a>
+      <nav aria-label="Sections">
+        <a href="#overview">Overview</a><a href="#retention">Retention</a><a href="#usage">Usage</a>
+        <a href="#val">Val</a><a href="#audience">Audience</a><a href="#people">People</a><a href="#health">Health</a>
+      </nav>
+      <div id="tools">
+        <div id="range" role="group" aria-label="Date range">
+          <button type="button" data-d="7">7d</button><button type="button" data-d="30">30d</button>
+          <button type="button" data-d="90">90d</button><button type="button" data-d="365">1y</button>
+        </div>
+        <button id="out" type="button" class="quiet">Sign out</button>
+      </div>
+    </header>
+
+    <main id="page">
+      <p id="status" role="status"></p>
+
+      <section id="overview">
+        <div class="head">
+          <h2>Overview</h2>
+          <label class="check"><input id="team" type="checkbox"> Include my own devices</label>
+        </div>
+        <div id="pulse"></div>
+        <div id="kpis"></div>
+        <div class="grid two-one">
+          <article class="card">
+            <div class="card-head"><h3>Visitors per day</h3><button type="button" class="quiet" id="daily-table">Show table</button></div>
+            <div id="daily"></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>From opening the app to sharing it</h3></div>
+            <div id="funnel"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="retention">
+        <div class="head"><h2>Retention</h2><p>Do people come back after their first visit?</p></div>
+        <div class="grid one-two">
+          <article class="card"><div class="card-head"><h3>Came back on day</h3></div><div id="ret"></div></article>
+          <article class="card"><div class="card-head"><h3>By the week they first arrived</h3></div><div id="cohorts"></div></article>
+        </div>
+      </section>
+
+      <section id="usage">
+        <div class="head"><h2>Usage</h2></div>
+        <div class="grid three">
+          <article class="card"><div class="card-head"><h3>Time spent by tab</h3></div><div id="tabs"></div></article>
+          <article class="card"><div class="card-head"><h3>Cars picked</h3></div><div id="cars"></div></article>
+          <article class="card"><div class="card-head"><h3>Features used</h3></div><div id="features"></div></article>
+        </div>
+      </section>
+
+      <section id="val">
+        <div class="head"><h2>Val</h2><p>Counts only. What people type is never stored.</p></div>
+        <div class="grid one-two">
+          <article class="card"><div class="card-head"><h3>Who answered</h3></div><div id="engines"></div></article>
+          <article class="card"><div class="card-head"><h3>Free Llama allowance</h3></div><div id="allowance"></div></article>
+        </div>
+      </section>
+
+      <section id="audience">
+        <div class="head"><h2>Audience</h2></div>
+        <div class="grid three">
+          <article class="card"><div class="card-head"><h3>Countries</h3></div><div id="countries"></div></article>
+          <article class="card"><div class="card-head"><h3>Devices</h3></div><div id="devices"></div></article>
+          <article class="card"><div class="card-head"><h3>Systems</h3></div><div id="os"></div></article>
+          <article class="card"><div class="card-head"><h3>Browsers</h3></div><div id="browsers"></div></article>
+          <article class="card"><div class="card-head"><h3>Screen sizes</h3></div><div id="screens"></div></article>
+          <article class="card"><div class="card-head"><h3>Came from</h3></div><div id="referrers"></div></article>
+        </div>
+      </section>
+
+      <section id="people">
+        <div class="head"><h2>People</h2><p id="people-count"></p></div>
+        <article class="card flush">
+          <div class="card-head">
+            <input id="search" type="search" placeholder="Search name or email" aria-label="Search people">
+            <button id="csv" type="button" class="quiet">Download CSV</button>
+          </div>
+          <div class="scroll"><table id="people-table"></table></div>
+          <div id="pager"></div>
+        </article>
+      </section>
+
+      <section id="health">
+        <div class="head"><h2>Health</h2></div>
+        <div class="grid two-one">
+          <article class="card flush"><div class="card-head"><h3>Errors people hit</h3></div><div class="scroll" id="errors"></div></article>
+          <article class="card"><div class="card-head"><h3>App versions in use</h3></div><div id="versions"></div></article>
+        </div>
+        <article class="card flush"><div class="card-head"><h3>Latest activity</h3></div><div id="feed"></div></article>
+      </section>
+    </main>
+  </div>
+
+  <div id="tip" role="presentation" hidden></div>
+  <script defer src="../js/cloud.js?v=71"></script>
+  <script defer src="admin.js?v=71"></script>
+</body>
+</html>

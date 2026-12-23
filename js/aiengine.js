@@ -1,67 +1,32 @@
 /* ============================================================
-   VALENCE GARAGE. AI engine router. js/aiengine.js (v13)
+   VALENCE GARAGE. AI engine. js/aiengine.js
 
-   One small brain-router for the Clinic:
+   The one road between the app and its AI:
 
-     narrateAudio(features, ranked, hooks)   audio diagnosis prose
-     analyzePhoto(file, hooks)               photo diagnosis
-     setKey / getKey / clearKey / status     Gemini key management
-     test(cb)                                one-shot key sanity check
+     chat(system, history, text, hooks)      Val, the Advisor
+     narrateAudio(features, ranked, hooks)   the Clinic's sound write-up
+     analyzePhoto(file, hooks)               the Clinic's photo diagnosis
 
-   Engine order:
-     1. Gemini through the Valence Cloudflare Worker (PROXY_URL), which
-        holds the API key server side, with token streaming, so the user
-        watches the model think. A key stored in localStorage still
-        overrides the proxy if one exists, but the app offers no way to
-        enter one.
-     2. The knowledge base itself composes a deterministic writeup
-        (never a dead end, still expert, just not generative).
+   All three call the Valence AI server (tools/cf-worker/worker.js), which
+   answers with Llama and falls back to Gemini. There is no key in the
+   app. The server names the engine that answered in a header, passed on
+   as the second argument of hooks.done.
 
-   There is no on-device model. One was considered and rejected: about
-   a gigabyte to download, slow and hot on a phone, and worse than the
-   writeup in step 2.
-
-   Photos: Gemini has eyes; without a key the local color/pattern
-   analyzer (VGKnowledge.localPhotoAnalysis) reads the image and
-   the text engines write around its findings.
+   With no connection, or if both engines fail, the Clinic's knowledge
+   base writes the answer itself and Val uses the offline rules.
 
    Never throws; every path ends in hooks.done or hooks.error.
    ============================================================ */
 (function () {
   'use strict';
 
-  var KEY_STORE = 'vg-gemini-key';
-  // 'gemini-flash-latest' tracks Google's current free-tier flash model.
-  // Pinned model names (2.0-flash, 2.5-flash) are closed to new keys.
-  var MODEL = 'gemini-flash-latest';
-  var BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+  var SERVER = 'https://valence-ai.aanyascgarg.workers.dev';
 
-  // Cloudflare Worker proxy: when set, every user gets AI with no key at
-  // all — the key lives server-side as a Worker secret. A locally pasted
-  // key still wins (it is the user's own quota). Filled at deploy time.
-  var PROXY_URL = 'https://valence-ai.aanyascgarg.workers.dev';
+  function online() { return navigator.onLine !== false; }
 
-  function getKey() {
-    try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; }
-  }
-  function setKey(k) {
-    try {
-      if (k) localStorage.setItem(KEY_STORE, k.trim());
-      else localStorage.removeItem(KEY_STORE);
-    } catch (e) { }
-  }
+  // ---- streaming -------------------------------------------------------------
 
-  function haveGemini() {
-    return !!getKey() || !!PROXY_URL;
-  }
-
-  function status() {
-    return haveGemini() ? 'gemini' : 'local';
-  }
-
-  // ---- Gemini streaming ------------------------------------------------------
-
-  // How long to wait before giving up on the AI. Without these, a Gemini
+  // How long to wait before giving up on the AI. Without these, an AI
   // stall (seen in production: a 503 "high demand", then requests that never
   // answered at all) left Val on "Thinking" forever, because nothing ever
   // rejected and the offline fallback never got its turn.
@@ -74,7 +39,7 @@
   // Wraps the raw stream with those two deadlines. If the answer stalls after
   // some text has arrived, the partial answer is kept rather than thrown away;
   // if nothing arrived, it rejects so callers fall back to the offline brain.
-  function geminiStream(parts, onToken) {
+  function stream(ask, onToken) {
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var got = '';
     var timer = null;
@@ -91,59 +56,37 @@
         if (timer) clearTimeout(timer);
         timer = setTimeout(function () {
           try { if (ctl) ctl.abort(); } catch (e) { }
-          if (got) finish(resolve, got);
-          else finish(reject, new Error('Gemini timed out'));
+          if (got) finish(resolve, { text: got, engine: ask.engine });
+          else finish(reject, new Error('timed out'));
         }, ms);
       }
       arm(FIRST_TOKEN_MS);
-      rawStream(parts, function (t) {
+      rawStream(ask, function (t) {
         if (settled) return;
         got += t;
         arm(IDLE_MS);
         if (onToken) onToken(t);
       }, ctl ? ctl.signal : undefined).then(function (full) {
-        finish(resolve, full);
+        finish(resolve, { text: full, engine: ask.engine });
       }, function (err) {
         finish(reject, err);
       });
     });
   }
 
-  function rawStream(parts, onToken, signal) {
-    var key = getKey();
-    var url, payload;
-    if (key) {
-      url = BASE + MODEL + ':streamGenerateContent?alt=sse&key=' +
-        encodeURIComponent(key);
-      payload = {
-        contents: [{ role: 'user', parts: parts }],
-        // NO thinkingConfig. 'gemini-flash-latest' now resolves to a model that
-        // REJECTS thinkingBudget 0 with 400 INVALID_ARGUMENT (it insists on
-        // thinking). Zeroing it used to be required to stop the whole budget
-        // going to thought tokens; the current model returns answer text
-        // normally, so we simply leave the budget alone and give the reply
-        // generous room, since thought tokens are billed against this cap.
-        generationConfig: {
-          temperature: 0.6,
-          maxOutputTokens: 2048
-        }
-      };
-    } else {
-      // Worker proxy: same SSE stream out the other side, key never here.
-      url = PROXY_URL;
-      payload = { parts: parts };
-    }
-    return fetch(url, {
+  function rawStream(ask, onToken, signal) {
+    return fetch(SERVER, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(ask.body),
       signal: signal
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (t) {
-          throw new Error('Gemini ' + res.status + ': ' + t.slice(0, 140));
+          throw new Error(res.status + ': ' + t.slice(0, 140));
         });
       }
+      ask.engine = res.headers.get('X-Valence-Engine') || 'ai';
       var reader = res.body.getReader();
       var dec = new TextDecoder();
       var buf = '';
@@ -221,14 +164,12 @@
     hooks = hooks || {};
     var prompt = window.VGKnowledge.buildAudioPrompt(f, ranked);
 
-    if (haveGemini()) {
-      if (hooks.engine) hooks.engine(getKey() ? 'Gemini · free tier' : 'Gemini · built-in');
-      geminiStream([{ text: prompt }], hooks.token).then(function (full) {
-        if (hooks.done) hooks.done(full, 'gemini');
-      }, function (err) {
-        // Key present but call failed: drop to local chain, tell the user.
-        if (hooks.engine) hooks.engine('Gemini failed (' + err.message +
-          '), using local engine');
+    if (online()) {
+      if (hooks.engine) hooks.engine('Val · writing');
+      stream({ body: { messages: [{ role: 'user', content: prompt }] } }, hooks.token).then(function (r) {
+        if (hooks.engine) hooks.engine('Val');
+        if (hooks.done) hooks.done(r.text, r.engine);
+      }, function () {
         narrateLocal(f, ranked, hooks);
       });
       return;
@@ -284,17 +225,15 @@
         findings = window.VGKnowledge.localPhotoAnalysis(pack.imageData);
       } catch (e) { }
 
-      if (haveGemini()) {
-        if (hooks.engine) hooks.engine(getKey() ? 'Gemini vision · free tier' : 'Gemini vision · built-in');
-        var prompt = window.VGKnowledge.buildPhotoPrompt(findings);
-        geminiStream([
-          { text: prompt },
+      if (online()) {
+        if (hooks.engine) hooks.engine('Val · looking');
+        stream({ body: { parts: [
+          { text: window.VGKnowledge.buildPhotoPrompt(findings) },
           { inline_data: { mime_type: 'image/jpeg', data: pack.b64 } }
-        ], hooks.token).then(function (full) {
-          if (hooks.done) hooks.done(full, 'gemini');
-        }, function (err) {
-          if (hooks.engine) hooks.engine('Gemini failed (' + err.message +
-            '), local analyzer only');
+        ] } }, hooks.token).then(function (r) {
+          if (hooks.engine) hooks.engine('Val');
+          if (hooks.done) hooks.done(r.text, r.engine);
+        }, function () {
           localOut(findings);
         });
         return;
@@ -302,7 +241,7 @@
       localOut(findings);
 
       function localOut(fnd) {
-        if (hooks.engine) hooks.engine('Local color analyzer · no key');
+        if (hooks.engine) hooks.engine('Offline color analyzer');
         var text = composeLocalPhoto(fnd);
         if (hooks.token) hooks.token(text);
         if (hooks.done) hooks.done(text, 'local');
@@ -312,79 +251,37 @@
     });
   }
 
-  // ---- public: open conversation (the Advisor's brain) -----------------------------
-  //
-  // The Advisor used to run a 1B on-device model (WebLLM), which meant a
-  // several-hundred-megabyte download and a warmup that phones simply could not
-  // finish. It now shares this engine, so replies arrive in about a second on
-  // any device and the reasoning is frontier grade.
-  //
-  // The Worker proxy accepts a single user turn, so multi-turn context travels
-  // as a flattened transcript. That keeps the deployed proxy unchanged and
-  // works identically whether the caller has their own key or not.
+  // ---- public: conversation --------------------------------------------------
+
   function chat(systemPrompt, history, userText, hooks) {
     hooks = hooks || {};
-    if (!haveGemini()) {
-      if (hooks.error) hooks.error('AI unavailable');
+    if (!online()) {
+      if (hooks.error) hooks.error('offline');
       return;
     }
-    var lines = [systemPrompt, ''];
-    if (history && history.length) {
-      lines.push('The conversation so far:');
-      for (var i = 0; i < history.length; i++) {
-        var m = history[i];
-        lines.push((m.role === 'user' ? 'Owner: ' : 'Advisor: ') + m.content);
-      }
-      lines.push('');
-    }
-    lines.push('Owner: ' + userText);
-    lines.push('Advisor:');
-
-    geminiStream([{ text: lines.join('\n') }], hooks.token).then(function (full) {
-      var text = (full || '').trim();
+    var messages = [{ role: 'system', content: systemPrompt }].concat(history || [],
+      [{ role: 'user', content: userText }]);
+    stream({ body: { messages: messages } }, hooks.token).then(function (r) {
+      var text = (r.text || '').trim();
       if (!text) {
         if (hooks.error) hooks.error('empty reply');
         return;
       }
-      if (hooks.done) hooks.done(text);
+      if (hooks.done) hooks.done(text, r.engine);
     }, function (err) {
       if (hooks.error) hooks.error(err && err.message ? err.message : String(err));
     });
   }
 
-  // ---- key sanity test --------------------------------------------------------------
-
-  function test(cb) {
-    if (!getKey()) { cb('No key saved.'); return; }
-    fetch(BASE + MODEL + ':generateContent?key=' + encodeURIComponent(getKey()), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Reply with exactly: VALENCE OK' }] }],
-        // Room for thought tokens too (see geminiStream): a tight cap here made
-        // the check fail on a thinking model even when the key was good.
-        generationConfig: { maxOutputTokens: 512 }
-      })
-    }).then(function (r) {
-      if (r.ok) cb(null, 'Key verified: Gemini responding.');
-      else if (r.status === 400 || r.status === 403) cb('Key rejected (' + r.status + '). Re-copy it from aistudio.google.com/apikey.');
-      else cb('Gemini returned ' + r.status + '. Try again shortly.');
-    }, function () {
-      cb('Network error reaching Gemini.');
-    });
-  }
-
   window.AIEngine = {
-    getKey: getKey,
-    setKey: setKey,
-    status: status,
-    available: haveGemini,
+    // 'ai' or 'local'. Being online is the only requirement.
+    status: function () { return online() ? 'ai' : 'local'; },
+    available: online,
     chat: function (sys, hist, text, h) {
       try { chat(sys, hist, text, h); }
       catch (e) { if (h && h.error) h.error(String(e)); }
     },
     narrateAudio: function (f, r, h) { try { narrateAudio(f, r, h); } catch (e) { if (h && h.error) h.error(String(e)); } },
-    analyzePhoto: function (file, h) { try { analyzePhoto(file, h); } catch (e) { if (h && h.error) h.error(String(e)); } },
-    test: function (cb) { try { test(cb); } catch (e) { cb(String(e)); } }
+    analyzePhoto: function (file, h) { try { analyzePhoto(file, h); } catch (e) { if (h && h.error) h.error(String(e)); } }
   };
 })();

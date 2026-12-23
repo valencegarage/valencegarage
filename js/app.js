@@ -279,7 +279,12 @@
 
   // ---- tabs ------------------------------------------------------------
 
+  function track(name, props) {
+    if (window.Track) window.Track.event(name, props);
+  }
+
   function showTab(tab) {
+    if (window.Track) window.Track.tab(tab);
     var screens = {
       garage: byId('screen-garage'),
       build: byId('screen-build'),
@@ -823,6 +828,13 @@
     });
     writeBuilds(builds);
     renderGarage();
+    track('delete_build');
+    announceBuilds('deleted');
+  }
+
+  // js/account.js listens, to keep a signed-in owner's other devices current.
+  function announceBuilds(what) {
+    try { window.dispatchEvent(new CustomEvent('valence-builds', { detail: what })); } catch (e) { }
   }
 
   function loadCopy(cfg) {
@@ -901,6 +913,7 @@
 
     card.addEventListener('click', function () {
       current = configFromCar(entry);
+      track('pick_car', { car: entry.id });
       writeCurrent();
       applyAccentVar(current.accent);
       showBuildStep(2);
@@ -1410,6 +1423,8 @@
 
     // Refresh the dashboard so the gallery reflects the new/updated build.
     renderGarage();
+    track('save_build', { car: current.carId });
+    announceBuilds('saved');
 
     var btn = byId('btn-save');
     if (btn) {
@@ -1458,6 +1473,7 @@
       var pack = specCardPayload(cfg);
       if (!pack || !window.SpecCard) return;
       window.SpecCard.download(pack.payload, pack.img);
+      track('spec_card', { car: cfg.carId });
       if (btn) {
         var was = btn.textContent;
         btn.textContent = 'Saved to your downloads';
@@ -1613,7 +1629,17 @@
     applyMods: applyMods,
     // Exposed so other panels can hand the owner off between tabs (the Clinic's
     // "use the Advisor" button, for one).
-    showTab: showTab
+    showTab: showTab,
+    // The one way in and out of the saved builds, for Duel, Lab and accounts.
+    builds: {
+      read: readBuilds,
+      // Keeps only real, in-range builds. Anything from outside goes through it.
+      clean: function (list) { return list.filter(isValidConfig).map(normalizeConfig); },
+      write: function (list) {
+        writeBuilds(list.filter(isValidConfig).map(normalizeConfig));
+        renderGarage();
+      }
+    }
   };
 
   // ---- boot ------------------------------------------------------------

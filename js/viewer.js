@@ -43,6 +43,7 @@
     WEBGL: 'WebGL is unavailable',
     RUNTIME: 'the 3D runtime failed to load',
     MODEL: 'this model failed to load',
+    OFFLINE: 'open it once while online to keep it offline',
     FILE: 'open via a local server or the deployed site for 3D'
   };
 
@@ -550,7 +551,8 @@
     // No X-ray of a placeholder: hide the badge until a real model lands.
     if (state.xrayBtn) state.xrayBtn.hidden = true;
     var isFile = (location.protocol === 'file:');
-    var reason = isFile ? REASON.FILE : REASON.MODEL;
+    var reason = isFile ? REASON.FILE
+      : navigator.onLine === false ? REASON.OFFLINE : REASON.MODEL;
     showDiagnostic(state.container, reason, function () {
       return show(carEntry || state.currentCar);
     });

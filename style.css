@@ -5298,7 +5298,11 @@ input[type="range"]:active::-moz-range-thumb {
    Off by default: an always-draggable panel fights the scroll gesture
    on a phone, so nothing moves until Arrange is pressed.
    ============================================================ */
-#btn-arrange {
+.masthead-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 900px) { .masthead-actions { justify-content: center; } }
+
+#btn-arrange,
+#btn-account {
   display: inline-flex;
   align-items: center;
   margin-top: 12px;
@@ -5315,7 +5319,8 @@ input[type="range"]:active::-moz-range-thumb {
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease;
 }
-#btn-arrange:hover { background: rgba(201, 168, 76, 0.18); border-color: var(--gold); }
+#btn-arrange:hover,
+#btn-account:hover { background: rgba(201, 168, 76, 0.18); border-color: var(--gold); }
 #btn-arrange[aria-pressed="true"] {
   background: linear-gradient(180deg, var(--champagne), var(--gold));
   border-color: transparent;
@@ -5403,3 +5408,140 @@ input[type="range"]:active::-moz-range-thumb {
     rgba(20, 24, 28, 0.6);
 }
 #dashboard.arranging > #dash-install { outline: none; }
+
+/* ============================================================
+   Accounts, the privacy notice, and the Garage footer (v71)
+   ============================================================ */
+#acct-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.74);
+}
+.acct-card {
+  position: relative;
+  width: min(400px, 100%);
+  margin: auto;
+  padding: 28px 22px 18px;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 18px;
+  background: #11181B;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.8);
+  font-family: var(--font-ui);
+  font-weight: 400;
+}
+.acct-card h3 {
+  margin: 0 36px 8px 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--porcelain);
+}
+.acct-lead { margin-bottom: 18px; font-size: 14px; line-height: 1.55; color: rgba(250, 244, 240, 0.8); overflow-wrap: anywhere; }
+.acct-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--champagne);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.acct-field { display: block; margin-bottom: 14px; }
+.acct-field span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: rgba(250, 244, 240, 0.8); }
+.acct-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(232, 213, 160, 0.3);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--porcelain);
+  font-family: var(--font-ui);
+  font-size: 16px;              /* under 16px, iPhone zooms the page on focus */
+}
+.acct-field input:focus-visible,
+.acct-card button:focus-visible,
+.acct-card a:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px; }
+.acct-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: rgba(250, 244, 240, 0.85); cursor: pointer; }
+.acct-check input { flex: none; width: 20px; height: 20px; accent-color: var(--gold); }
+.acct-check a { color: var(--champagne); }
+.acct-note { min-height: 20px; margin: 10px 0; font-size: 13px; color: #F0A99B; }
+.acct-wide { display: flex; width: 100%; margin-bottom: 10px; }
+.acct-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--champagne);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.acct-link:hover { text-decoration: underline; }
+.acct-danger { color: #F0A99B; }
+
+#vg-toast,
+#usage-note {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 14px;
+  background: rgba(17, 24, 27, 0.98);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  color: var(--porcelain);
+}
+#vg-toast { z-index: 97; top: calc(18px + env(safe-area-inset-top)); padding: 13px 18px; font-size: 14px; text-align: center; }
+#usage-note {
+  z-index: 60;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* Only on the Garage: on other tabs it sat on top of real controls. */
+body:not(:has(#screen-garage.active)) #usage-note { display: none; }
+#usage-note p { margin-right: 6px; }
+#usage-note a { color: var(--champagne); white-space: nowrap; }
+#usage-note button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--champagne);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#usage-note button.yes { background: rgba(201, 168, 76, 0.2); }
+@media (max-width: 560px) {
+  #usage-note { width: calc(100vw - 28px); padding: 6px 6px 6px 14px; font-size: 12px; }
+  #usage-note p { flex: 1; margin: 0; }
+  #usage-note button { padding: 0 10px; font-size: 12px; }
+}
+
+#garage-foot { padding: 22px 0 4px; text-align: center; }
+#garage-foot a { padding: 12px; color: rgba(232, 213, 160, 0.7); font-family: var(--font-ui); font-size: 12px; font-weight: 400; }

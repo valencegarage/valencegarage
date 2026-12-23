@@ -4,123 +4,159 @@
    Two jobs:
      1. Make the app genuinely installable. Chrome and Edge only offer a
         real install when a service worker with a fetch handler exists.
-     2. Open offline. The shell is cached, so the app starts on a plane
-        or in a basement car park, which is exactly where the Clinic gets
-        used.
+     2. Work offline, cars included.
 
-   The danger with a service worker is pinning people to a stale build,
-   which would be worse than having none at all. Guarded three ways:
+   What is kept, and when:
+     SHELL    the whole app: page, every script, styles, artwork. Saved
+              the moment the worker installs, so one visit is enough.
+     MODELS   each 3D car, saved the first time it is opened. All sixteen
+              together are about 200 MB, so only the last MAX_CARS stay.
+     FONTS    Google Fonts, so offline looks the same.
 
-     Navigations are NETWORK FIRST, so a fresh deploy is picked up the
-     moment there is a connection; the cache is only the fallback.
-
-     version.json is NEVER cached, so the in-app update check always
-     sees the truth.
-
-     Static assets carry ?v= stamps, so a new build requests new URLs
-     and old cache entries are dropped on activate.
-
-   The car models are deliberately NOT cached: they run to roughly 200 MB
-   and would blow the storage budget.
+   Nobody can get stuck on an old build:
+     The app page is NETWORK FIRST. The cache is only the fallback.
+     version.json is NEVER cached, so the update check sees the truth.
+     Scripts and styles carry ?v= stamps, so a new build asks for new
+     addresses. MODELS and FONTS survive updates: they do not change.
    ============================================================ */
 
-var VERSION = 'v70';
-var SHELL_CACHE = 'valence-shell-' + VERSION;
-var RUNTIME_CACHE = 'valence-runtime-' + VERSION;
+var VERSION = 'v71';
+var SHELL = 'valence-shell-' + VERSION;
+var MODELS = 'valence-models-v1';
+var FONTS = 'valence-fonts-v1';
+var MAX_CARS = 8;
 
-// Enough to boot and look like itself with no connection.
-var SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192-v2.png',
-  './icons/icon-512-v2.png',
-  './icons/apple-touch-icon-v2.png',
-  './assets/logo-v.png'
+// Files the page only asks for later, so they cannot be read out of it.
+var LATER = [
+  'manifest.webmanifest', 'privacy.html',
+  'vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/OrbitControls.js'
 ];
 
+function save(cache, url) {
+  // One missing file must not cost the whole offline app.
+  return fetch(url, { cache: 'no-cache' }).then(function (r) {
+    if (r.ok) return cache.put(url, r);
+  }).catch(function () { });
+}
+
 self.addEventListener('install', function (event) {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then(function (cache) {
-      // addAll rejects the whole batch if any single file 404s, which would
-      // leave the app with no worker at all. Add them individually instead.
-      return Promise.all(SHELL.map(function (url) {
-        return cache.add(url).catch(function () { return null; });
-      }));
-    }).then(function () {
-      return self.skipWaiting();
-    })
-  );
+  event.waitUntil(caches.open(SHELL).then(function (cache) {
+    // Read the list out of the page itself. A hand-kept list goes stale the
+    // first time someone adds a script.
+    return fetch('./index.html', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('no page');
+      var copy = r.clone();
+      return cache.put('./index.html', copy).then(function () { return r.text(); });
+    }).then(function (html) {
+      var found = (html.match(/(?:src|href)="(?:js|assets|icons|style)[^"]+"/g) || [])
+        .map(function (m) { return m.split('"')[1]; });
+      var css = found.filter(function (u) { return u.indexOf('style.css') === 0; })[0];
+      return (css ? fetch(css, { cache: 'no-cache' }).then(function (r) { return r.text(); }) : Promise.resolve(''))
+        .then(function (text) {
+          var art = (text.match(/url\("(assets\/[^"]+)"\)/g) || []).map(function (m) { return m.split('"')[1]; });
+          var all = found.concat(art, LATER).filter(function (u, i, a) { return a.indexOf(u) === i; });
+          return Promise.all(all.map(function (u) { return save(cache, u); }));
+        });
+    });
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (event) {
-  event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) {
-        if (k !== SHELL_CACHE && k !== RUNTIME_CACHE) return caches.delete(k);
-        return null;
-      }));
-    }).then(function () {
-      return self.clients.claim();
-    })
-  );
+  event.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.map(function (k) {
+      if (k !== SHELL && k !== MODELS && k !== FONTS) return caches.delete(k);
+    }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
-function isModel(url) {
-  return url.pathname.indexOf('/models/') !== -1 || /\.glb$/i.test(url.pathname);
+function trimCars(cache) {
+  return cache.keys().then(function (keys) {
+    var cars = keys.filter(function (r) { return !/podium|trophy/.test(r.url); });
+    return Promise.all(cars.slice(0, Math.max(0, cars.length - MAX_CARS)).map(function (r) {
+      return cache.delete(r);
+    }));
+  });
+}
+
+function car(event) {
+  var req = event.request;
+  return caches.open(MODELS).then(function (cache) {
+    return cache.match(req.url).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res.status === 200) {
+          var copy = res.clone();
+          event.waitUntil(cache.put(req.url, copy)
+            .then(function () { return trimCars(cache); })
+            .catch(function () {
+              // Out of room: drop the oldest car so the next one can be kept.
+              return cache.keys().then(function (k) { if (k[0]) return cache.delete(k[0]); });
+            }));
+        }
+        return res;
+      });
+    });
+  });
+}
+
+function font(event) {
+  return caches.open(FONTS).then(function (cache) {
+    return cache.match(event.request).then(function (hit) {
+      return hit || fetch(event.request).then(function (res) {
+        if (res.ok || res.type === 'opaque') event.waitUntil(cache.put(event.request, res.clone()).catch(function () { }));
+        return res;
+      });
+    });
+  });
 }
 
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
-
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
 
-  // Same origin only. The AI proxy and fonts must go straight to the network.
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(font(event));
+    return;
+  }
+  // Accounts, analytics and the AI always go straight to the network.
   if (url.origin !== self.location.origin) return;
-
-  // The update check must always see the real file.
   if (url.pathname.indexOf('version.json') !== -1) return;
+  // The owner's dashboard is live data; there is nothing to show offline.
+  if (url.pathname.indexOf('/admin') !== -1) return;
+  // Video players ask for pieces of a file, which a cache cannot answer.
+  if (req.headers.has('range')) return;
 
-  // Far too large to cache; let the browser handle them normally.
-  if (isModel(url)) return;
+  if (/\.glb$/i.test(url.pathname)) { event.respondWith(car(event)); return; }
 
-  // Navigations: network first so a new deploy always wins, cache as the
-  // offline fallback.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).then(function (res) {
+    // Only the app page itself may replace the saved app page.
+    var isApp = /\/(index\.html)?$/.test(url.pathname);
+    event.respondWith(fetch(req).then(function (res) {
+      if (isApp && res.ok) {
         var copy = res.clone();
-        caches.open(SHELL_CACHE).then(function (c) {
-          c.put('./index.html', copy).catch(function () { });
-        });
-        return res;
-      }).catch(function () {
-        return caches.match('./index.html').then(function (hit) {
-          return hit || caches.match('./');
-        });
-      })
-    );
+        event.waitUntil(caches.open(SHELL).then(function (c) { return c.put('./index.html', copy); }).catch(function () { }));
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(isApp ? './index.html' : req, { ignoreSearch: true }).then(function (hit) {
+        return hit || caches.match('./index.html');
+      });
+    }));
     return;
   }
 
-  // Everything else: serve from cache when present (URLs are version stamped,
-  // so a cache hit is always the right build), otherwise fetch and store.
-  event.respondWith(
-    caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === 'basic') {
-          var copy = res.clone();
-          caches.open(RUNTIME_CACHE).then(function (c) {
-            c.put(req, copy).catch(function () { });
-          });
-        }
-        return res;
-      }).catch(function () {
-        return hit;
-      });
-    })
-  );
+  event.respondWith(caches.match(req).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      if (res.status === 200 && res.type === 'basic') {
+        var copy = res.clone();
+        event.waitUntil(caches.open(SHELL).then(function (c) { return c.put(req, copy); }).catch(function () { }));
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true }).then(function (near) { return near || Response.error(); });
+    });
+  }));
 });

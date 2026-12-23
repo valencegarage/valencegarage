@@ -18,8 +18,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Montserrat:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Italiana&display=swap" rel="stylesheet">
   <!-- Bumped with every deploy. js/updates.js compares this against
        version.json and offers a one tap refresh when they differ. -->
-  <meta name="app-version" content="70">
-  <link rel="stylesheet" href="style.css?v=50">
+  <meta name="app-version" content="71">
+  <link rel="stylesheet" href="style.css?v=51">
 </head>
 <body>
   <!-- Fixed atmosphere: realistic volumetric fog painted by js/fog.js on
@@ -52,7 +52,10 @@
         <h1 id="marquee" class="display-title marquee">VALENCE</h1>
         <p class="tagline">Where physics meets desire.</p>
         <div class="hairline"></div>
-        <button id="btn-arrange" class="btn-ghost" type="button" aria-pressed="false">Arrange</button>
+        <div class="masthead-actions">
+          <button id="btn-arrange" class="btn-ghost" type="button" aria-pressed="false">Arrange</button>
+          <button id="btn-account" class="btn-ghost" type="button">Sign in</button>
+        </div>
       </header>
 
       <p id="arrange-hint" hidden>Drag any panel onto another to swap their places. Press Done when it looks right.</p>
@@ -149,6 +152,7 @@
         </section>
 
       </div>
+      <footer id="garage-foot"><a href="privacy.html">Privacy</a></footer>
     </section>
 
     <!-- ============================ BUILD ============================ -->
@@ -976,27 +980,30 @@
        app.js toggles .run; pure decoration, pointer-events none. -->
   <div id="seam-wipe" aria-hidden="true"></div>
 
-  <script defer src="js/atmos.js?v=70"></script>
-  <script defer src="js/motion.js?v=70"></script>
-  <script defer src="js/fog.js?v=70"></script>
-  <script defer src="js/heroscene.js?v=70"></script>
-  <script defer src="js/orb.js?v=70"></script>
-  <script defer src="js/physics.js?v=70"></script>
-  <script defer src="js/car.js?v=70"></script>
-  <script defer src="js/cars.js?v=70"></script>
-  <script defer src="js/viewer.js?v=70"></script>
-  <script defer src="js/theater.js?v=70"></script>
-  <script defer src="js/windlab.js?v=70"></script>
-  <script defer src="js/duel.js?v=70"></script>
-  <script defer src="js/arrange.js?v=70"></script>
-  <script defer src="js/install.js?v=70"></script>
-  <script defer src="js/updates.js?v=70"></script>
-  <script defer src="js/speccard.js?v=70"></script>
-  <script defer src="js/knowledge.js?v=70"></script>
-  <script defer src="js/aiengine.js?v=70"></script>
-  <script defer src="js/clinic.js?v=70"></script>
-  <script defer src="js/advisor.js?v=70"></script>
-  <script defer src="js/app.js?v=70"></script>
-  <script defer src="js/intro.js?v=70"></script>
+  <script defer src="js/cloud.js?v=71"></script>
+  <script defer src="js/track.js?v=71"></script>
+  <script defer src="js/atmos.js?v=71"></script>
+  <script defer src="js/motion.js?v=71"></script>
+  <script defer src="js/fog.js?v=71"></script>
+  <script defer src="js/heroscene.js?v=71"></script>
+  <script defer src="js/orb.js?v=71"></script>
+  <script defer src="js/physics.js?v=71"></script>
+  <script defer src="js/car.js?v=71"></script>
+  <script defer src="js/cars.js?v=71"></script>
+  <script defer src="js/viewer.js?v=71"></script>
+  <script defer src="js/theater.js?v=71"></script>
+  <script defer src="js/windlab.js?v=71"></script>
+  <script defer src="js/duel.js?v=71"></script>
+  <script defer src="js/arrange.js?v=71"></script>
+  <script defer src="js/install.js?v=71"></script>
+  <script defer src="js/updates.js?v=71"></script>
+  <script defer src="js/speccard.js?v=71"></script>
+  <script defer src="js/knowledge.js?v=71"></script>
+  <script defer src="js/aiengine.js?v=71"></script>
+  <script defer src="js/clinic.js?v=71"></script>
+  <script defer src="js/advisor.js?v=71"></script>
+  <script defer src="js/app.js?v=71"></script>
+  <script defer src="js/account.js?v=71"></script>
+  <script defer src="js/intro.js?v=71"></script>
 </body>
 </html>

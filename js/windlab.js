@@ -313,12 +313,10 @@
   // ---- machine picker (v11.1) -----------------------------------------------
   // The tunnel tests ANY machine: current build, saved builds, factory stock.
 
+  // Asked from the app, which owns the storage. This used to read localStorage
+  // itself, under a name the app stopped using, so saved builds never appeared.
   function readSavedBuilds() {
-    try {
-      var raw = localStorage.getItem('valence-garage-builds-v1');
-      var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
+    try { return window.App.builds.read(); } catch (e) { return []; }
   }
 
   function buildRoster(currentCfg) {

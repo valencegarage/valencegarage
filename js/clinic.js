@@ -1074,7 +1074,7 @@
       });
     });
 
-    // Photo diagnosis: Gemini vision with a key, local color analysis without.
+    // Photo diagnosis: the AI reads it online, local color analysis offline.
     var photo = el('cl-ew-photo');
     if (photo) {
       photo.addEventListener('change', function () {
@@ -1102,7 +1102,7 @@
       var s = el('cl-ai-status');
       if (!s || !window.AIEngine) return;
       var st = window.AIEngine.status();
-      s.textContent = st === 'gemini'
+      s.textContent = st === 'ai'
         ? 'Active · built-in AI · photos and prose enabled'
         : 'Offline · the built-in garage knowledge is writing · photos use the color analyzer';
       s.className = 'cl-ai-status ' + st;
