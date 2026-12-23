@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy, Valence Garage</title>
   <meta name="theme-color" content="#04090B">
-  <meta name="app-version" content="71">
+  <meta name="app-version" content="72">
   <link rel="icon" type="image/png" href="icons/icon-192-v2.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,16 +56,17 @@
   </ul>
   <p>If you are signed in, these are linked to your account. Your IP address is used briefly to work out your country and to block abuse. It is not saved with your visits.</p>
 
-  <h2>What is never recorded</h2>
-  <p>What you type or say to Val, your photos and your sound recordings are never stored by Valence.</p>
+  <h2>What is not counted</h2>
+  <p>The words you type or say to Val are never part of these counts. Your photos and sound recordings are not stored by Valence at all.</p>
 
   <h2>If you create an account</h2>
-  <p>Valence keeps your email, your name if you give one, and the builds you save, so they follow you between devices. Your password is stored only in scrambled form. Nobody, including the owner of Valence, can read it. The owner can see your name, email, and the activity listed above.</p>
+  <p>So that everything follows you between devices, Valence saves your email, your name if you give one, your builds, your written conversations with Val, the build you are working on, and your settings. Without an account, all of that stays on your device.</p>
+  <p>Your password is stored only in scrambled form, so nobody can read it, including the owner of Valence. The owner sees your name, your email and the activity listed above. Your conversations are not shown to the owner. They are stored in the Valence database, and only your account can open them in the app. You can delete any conversation from the list in the Advisor.</p>
 
   <h2>Who handles your data</h2>
   <table>
     <tr><th>Service</th><th>What it does</th></tr>
-    <tr><td>Supabase, United States</td><td>Stores accounts, saved builds and usage counts</td></tr>
+    <tr><td>Supabase, United States</td><td>Stores accounts, saved builds, saved conversations, settings and usage counts</td></tr>
     <tr><td>Cloudflare</td><td>Runs Val on Meta's Llama models. Your question, the last few messages, your current build and any photo you submit are sent there to be answered. It also tells the app which country you are in</td></tr>
     <tr><td>Google Gemini</td><td>Answers when Llama is not available, with the same information. Google may use what it receives to improve its products, so do not put anything private in a question or photo</td></tr>
     <tr><td>Your browser's maker</td><td>If you speak to Val, your browser turns speech into text, usually on Apple's or Google's servers</td></tr>
@@ -79,7 +80,7 @@
   <h2>Your choices</h2>
   <ul>
     <li><strong>Stop counting</strong> with the button at the top of this page. That also erases what was already counted for this device. If your browser sends a Do Not Track or Global Privacy Control signal, counting is already off.</li>
-    <li><strong>Delete your account</strong> from the Account button in the Garage. Your account, synced builds and linked usage records are erased right away.</li>
+    <li><strong>Delete your account</strong> from the Account button in the Garage. Your account, everything saved to it and linked usage records are erased right away.</li>
     <li><strong>Ask for a copy</strong> of your data, a correction, or anything else by writing to <a href="mailto:contact@valencecollection.com">contact@valencecollection.com</a>.</li>
   </ul>
   <p>In Europe and the UK, counting happens only with your consent, and your account data is used to provide the account you asked for. You can also complain to your local data protection authority.</p>
@@ -90,8 +91,8 @@
   <h2>Changes</h2>
   <p>If this page changes in a way that matters, the app will say so before the change applies to you.</p>
 </main>
-<script defer src="js/cloud.js?v=71"></script>
-<script defer src="js/track.js?v=71"></script>
+<script defer src="js/cloud.js?v=72"></script>
+<script defer src="js/track.js?v=72"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     var state = document.getElementById('state'), flip = document.getElementById('flip');

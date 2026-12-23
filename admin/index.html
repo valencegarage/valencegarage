@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=71">
+  <link rel="stylesheet" href="admin.css?v=72">
 </head>
 <body>
   <!-- Signed out, first-time setup, and wrong account all use this. -->
@@ -31,6 +31,7 @@
   <div id="desk" hidden>
     <header id="top">
       <a id="brand" href="../"><img src="../assets/logo-v.png" alt="" width="34" height="34"><span>Valence</span></a>
+      <a id="back" href="../">Back to the app</a>
       <nav aria-label="Sections">
         <a href="#overview">Overview</a><a href="#retention">Retention</a><a href="#usage">Usage</a>
         <a href="#val">Val</a><a href="#audience">Audience</a><a href="#people">People</a><a href="#health">Health</a>
@@ -84,7 +85,7 @@
       </section>
 
       <section id="val">
-        <div class="head"><h2>Val</h2><p>Counts only. What people type is never stored.</p></div>
+        <div class="head"><h2>Val</h2><p>Counts only. What people type is private to them.</p></div>
         <div class="grid one-two">
           <article class="card"><div class="card-head"><h3>Who answered</h3></div><div id="engines"></div></article>
           <article class="card"><div class="card-head"><h3>Free Llama allowance</h3></div><div id="allowance"></div></article>
@@ -127,7 +128,7 @@
   </div>
 
   <div id="tip" role="presentation" hidden></div>
-  <script defer src="../js/cloud.js?v=71"></script>
-  <script defer src="admin.js?v=71"></script>
+  <script defer src="../js/cloud.js?v=72"></script>
+  <script defer src="admin.js?v=72"></script>
 </body>
 </html>

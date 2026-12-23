@@ -5302,7 +5302,8 @@ input[type="range"]:active::-moz-range-thumb {
 @media (min-width: 900px) { .masthead-actions { justify-content: center; } }
 
 #btn-arrange,
-#btn-account {
+#btn-account,
+#btn-dashboard {
   display: inline-flex;
   align-items: center;
   margin-top: 12px;
@@ -5319,8 +5320,10 @@ input[type="range"]:active::-moz-range-thumb {
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease;
 }
+#btn-dashboard { text-decoration: none; }
 #btn-arrange:hover,
-#btn-account:hover { background: rgba(201, 168, 76, 0.18); border-color: var(--gold); }
+#btn-account:hover,
+#btn-dashboard:hover { background: rgba(201, 168, 76, 0.18); border-color: var(--gold); }
 #btn-arrange[aria-pressed="true"] {
   background: linear-gradient(180deg, var(--champagne), var(--gold));
   border-color: transparent;
@@ -5545,3 +5548,24 @@ body:not(:has(#screen-garage.active)) #usage-note { display: none; }
 
 #garage-foot { padding: 22px 0 4px; text-align: center; }
 #garage-foot a { padding: 12px; color: rgba(232, 213, 160, 0.7); font-family: var(--font-ui); font-size: 12px; font-weight: 400; }
+
+/* ---- deleting a saved conversation (v72) ---- */
+.adv-hist-row { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.adv-hist-row .adv-hist-item { flex: 1; min-width: 0; margin: 0; }
+.adv-hist-del {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: rgba(250, 244, 240, 0.65);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  cursor: pointer;
+}
+.adv-hist-del.armed { color: #F0A99B; font-size: 12px; }
+
+/* ---- photos of the real cars in the picker (v72) ---- */
+.car-art { height: auto; aspect-ratio: 16 / 9; }
+.car-art img { transform: scale(1.3); }
+.car-card:hover .car-art img { transform: scale(1.36); }

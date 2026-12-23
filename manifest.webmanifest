@@ -1,7 +1,14 @@
 {
   "name": "Valence Garage",
   "short_name": "Valence",
-  "description": "A dark luxury hypercar configurator. Where physics meets desire.",
+  "id": "/valencegarage/index.html",
+  "description": "Build and compare 16 hypercars in 3D, test them in a wind tunnel, race them, and ask Val about your own car.",
+  "lang": "en-US",
+  "categories": [
+    "lifestyle",
+    "entertainment",
+    "utilities"
+  ],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -26,6 +33,43 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/store/phone-1.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Build a car in 3D"
+    },
+    {
+      "src": "assets/store/phone-2.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Sixteen cars to choose from"
+    },
+    {
+      "src": "assets/store/phone-3.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Find out what that noise is"
+    },
+    {
+      "src": "assets/store/phone-4.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Ask Val anything about cars"
+    },
+    {
+      "src": "assets/store/wide-1.jpg",
+      "sizes": "1920x1080",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Build a car in 3D"
     }
   ]
 }

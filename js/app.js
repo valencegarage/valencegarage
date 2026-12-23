@@ -5,7 +5,8 @@
 
   var LS_BUILDS = 'valence-garage-builds-v2';
   var LS_CURRENT = 'valence-garage-current-v2';
-  var LS_THUMBS = 'vg-thumbs-v1';
+  var LS_THUMBS = 'vg-thumbs-v2';    // v2: the car alone, without the podium
+  var LS_UNITS = 'vg-units-v1';
 
   var ACCENTS = ['#C9A84C', '#E8D5A0', '#A02020', '#E8C8B4', '#FAF4F0', '#6E1616'];
   var WING_LABELS = ['None', 'Low', 'Mid', 'High', 'Max'];
@@ -21,7 +22,7 @@
   // Live in-progress build. May be null before a car is chosen.
   var current = null;
   // Current unit system: 'metric' or 'imperial'.
-  var units = 'metric';
+  var units = readUnits();
   // Whether the 3D viewer has been mounted yet (lazy, once).
   var viewerMounted = false;
 
@@ -85,6 +86,16 @@
 
   // ---- localStorage (robust) ------------------------------------------
 
+  function readUnits() {
+    try { return localStorage.getItem('vg-units-v1') === 'imperial' ? 'imperial' : 'metric'; }
+    catch (e) { return 'metric'; }
+  }
+
+  // Tells js/account.js that something personal changed and should be saved.
+  function announceSettings() {
+    try { window.dispatchEvent(new CustomEvent('valence-settings')); } catch (e) { }
+  }
+
   function readBuilds() {
     try {
       var raw = window.localStorage.getItem(LS_BUILDS);
@@ -121,6 +132,7 @@
     if (!current) return;
     try {
       window.localStorage.setItem(LS_CURRENT, JSON.stringify(current));
+      announceSettings();
     } catch (e) {
       // fail silently
     }
@@ -225,7 +237,9 @@
     if (typeof carId !== 'string') return null;
     var store = readThumbs();
     var v = store[carId];
-    return (typeof v === 'string' && v) ? v : null;
+    if (typeof v === 'string' && v) return v;
+    // Until this person has had the car on their own stage, its factory photo.
+    return carById(carId) ? 'assets/cars/' + carId + '.webp' : null;
   }
 
   // After a successful Viewer.show, capture and cache a snapshot for the
@@ -302,12 +316,15 @@
       void seam.offsetWidth;
       seam.classList.add('run');
     }
+    var moved = screens[tab] && !screens[tab].classList.contains('active');
     Object.keys(screens).forEach(function (k) {
       var s = screens[k];
       if (!s) return;
       if (k === tab) s.classList.add('active');
       else s.classList.remove('active');
     });
+    // Every tab opens at its top, not wherever the last one was scrolled to.
+    if (moved) window.scrollTo(0, 0);
     var tabs = document.querySelectorAll('#tabbar .tab');
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i];
@@ -386,6 +403,9 @@
   function showBuildStep(step) {
     var s1 = byId('build-step-picker');
     var s2 = byId('build-step-config');
+    // Picking a car far down the list must still land on the car itself.
+    var screen = byId('screen-build');
+    if (s1 && s1.hidden !== (step !== 1) && screen && screen.classList.contains('active')) window.scrollTo(0, 0);
     if (step === 1) {
       if (s1) s1.hidden = false;
       if (s2) s2.hidden = true;
@@ -584,7 +604,7 @@
       // Paint the night-arch hero scene with no car (empty state).
       if (window.HeroScene && HeroScene.render) {
         try {
-          HeroScene.render(stage, { carImgSrc: null, carName: '' });
+          HeroScene.render(stage, { carImgSrc: 'assets/cars/jesko.webp', carName: '' });
         } catch (e) {}
       }
     }
@@ -829,12 +849,12 @@
     writeBuilds(builds);
     renderGarage();
     track('delete_build');
-    announceBuilds('deleted');
+    announceBuilds('deleted', id);
   }
 
   // js/account.js listens, to keep a signed-in owner's other devices current.
-  function announceBuilds(what) {
-    try { window.dispatchEvent(new CustomEvent('valence-builds', { detail: what })); } catch (e) { }
+  function announceBuilds(what, id) {
+    try { window.dispatchEvent(new CustomEvent('valence-builds', { detail: { what: what, id: id } })); } catch (e) { }
   }
 
   function loadCopy(cfg) {
@@ -1055,6 +1075,8 @@
       (function (btn) {
         btn.addEventListener('click', function () {
           units = btn.getAttribute('data-unit') === 'imperial' ? 'imperial' : 'metric';
+          try { localStorage.setItem(LS_UNITS, units); } catch (e) { }
+          announceSettings();
           reflectUnitToggle();
           if (current) {
             updateReadouts();
@@ -1630,6 +1652,28 @@
     // Exposed so other panels can hand the owner off between tabs (the Clinic's
     // "use the Advisor" button, for one).
     showTab: showTab,
+    // Units and the build in progress, so they follow a signed-in owner.
+    settings: {
+      read: function () { return { units: units, current: current ? copyConfig(current) : null }; },
+      apply: function (s) {
+        if (s.units === 'metric' || s.units === 'imperial') {
+          units = s.units;
+          try { localStorage.setItem(LS_UNITS, units); } catch (e) { }
+        }
+        if (isValidConfig(s.current)) {
+          current = normalizeConfig(s.current);
+          try { localStorage.setItem(LS_CURRENT, JSON.stringify(current)); } catch (e) { }
+          applyAccentVar(current.accent);
+          reflectControls();
+          renderAll();
+          showBuildStep(2);
+          var build = byId('screen-build');
+          if (build && build.classList.contains('active')) showViewerForCurrent();
+        }
+        reflectUnitToggle();
+        renderGarage();
+      }
+    },
     // The one way in and out of the saved builds, for Duel, Lab and accounts.
     builds: {
       read: readBuilds,

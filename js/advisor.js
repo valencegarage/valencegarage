@@ -58,6 +58,8 @@
   var state = { budget: 'med', focus: 'balanced' };
 
   var voiceOn = false;
+  var VOICE_KEY = 'vg-voice-v1';
+  try { voiceOn = localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { }
 
   // True while answering a question that arrived by voice (the orb), so the
   // reply is spoken back even when the speaker toggle is off. Typed questions
@@ -341,7 +343,8 @@
 
     t.appendChild(el);
     if (recordingTurn) {
-      ai.history.push({ role: 'assistant', content: el.textContent.trim() });
+      // The words only: el.textContent would also save the button's label.
+      ai.history.push({ role: 'assistant', content: [intro].concat(lines || []).filter(Boolean).join('\n') });
       trimHistory();
     }
     // The closing row (settled orb, copy, listen, retry) belongs on EVERY
@@ -886,6 +889,7 @@
       return;
     }
     voiceOn = !voiceOn;
+    try { localStorage.setItem(VOICE_KEY, voiceOn ? '1' : '0'); window.dispatchEvent(new CustomEvent('valence-settings')); } catch (e) { }
     var btn = byId('btn-voice');
     if (btn) btn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
     if (voiceOn) {
@@ -1231,10 +1235,11 @@
     });
   }
 
+  // The whole conversation is kept, so reopening it shows everything that was
+  // said. Only the last few turns are sent to the AI (see aiChat).
+  var KEEP = 200;
   function trimHistory() {
-    if (ai.history.length > 12) {
-      ai.history = ai.history.slice(ai.history.length - 12);
-    }
+    if (ai.history.length > KEEP) ai.history = ai.history.slice(-KEEP);
   }
 
   // If the AI call failed after we already committed the user turn, answer with
@@ -1243,16 +1248,15 @@
     if (holder && holder.wrap && holder.wrap.parentNode) {
       holder.wrap.parentNode.removeChild(holder.wrap);
     }
-    // Drop the dangling user turn so history stays coherent.
-    if (ai.history.length && ai.history[ai.history.length - 1].role === 'user') {
-      ai.history.pop();
-    }
     // Online but the AI failed or timed out: say so once, so the built-in
     // answer is not mistaken for the full Val. (Offline has its own note.)
     noteAiBusyOnce();
     // Answer with the conversational router so greetings, questions, and
-    // profile requests all get a real reply, never a canned lecture.
-    routeFallback(text);
+    // profile requests all get a real reply, never a canned lecture. Saved
+    // like any other turn, so a bad connection leaves no hole in the chat.
+    recordingTurn = true;
+    try { routeFallback(text); } finally { recordingTurn = false; }
+    saveSession();
   }
 
   var busyNoted = false;
@@ -1592,7 +1596,7 @@
   // Each entry is { id, title, at, history }. The title is the first thing the
   // owner said, trimmed, which is how every assistant labels a thread.
   var HIST_KEY = 'vg-advisor-sessions-v1';
-  var HIST_MAX = 20;
+  var HIST_MAX = 50;
   var sessionId = null;
 
   function loadSessions() {
@@ -1613,15 +1617,35 @@
         if (ai.history[i].role === 'user') { first = ai.history[i].content; break; }
       }
       var title = (first || 'Conversation').slice(0, 46);
-      var entry = { id: sessionId, title: title, at: Date.now(), history: ai.history.slice(-24) };
+      var entry = { id: sessionId, title: title, at: Date.now(), history: ai.history.slice(-KEEP) };
       var replaced = false;
       for (var j = 0; j < all.length; j++) {
         if (all[j].id === sessionId) { all[j] = entry; replaced = true; break; }
       }
       if (!replaced) all.unshift(entry);
       all.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
-      localStorage.setItem(HIST_KEY, JSON.stringify(all.slice(0, HIST_MAX)));
+      storeSessions(all);
+      announceChats('saved', sessionId);
     } catch (e) { /* history is a convenience, never break the chat */ }
+  }
+
+  // Full storage must not lose the newest chat: let the oldest go instead.
+  function storeSessions(all) {
+    for (var n = Math.min(all.length, HIST_MAX); n > 0; n = Math.floor(n / 2)) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(all.slice(0, n))); return; } catch (e) { }
+    }
+    if (!all.length) try { localStorage.removeItem(HIST_KEY); } catch (e) { }
+  }
+
+  function announceChats(what, id) {
+    try { window.dispatchEvent(new CustomEvent('valence-chats', { detail: { what: what, id: id } })); } catch (e) { }
+  }
+
+  function deleteConversation(id) {
+    storeSessions(loadSessions().filter(function (s) { return s.id !== id; }));
+    announceChats('deleted', id);
+    if (sessionId === id) { ai.history = []; newConversation(); openHistory(); }
+    else renderHistory();
   }
 
   function newConversation() {
@@ -1687,7 +1711,22 @@
         b.className = 'adv-hist-item';
         b.textContent = entry.title;
         b.addEventListener('click', function () { openConversation(entry.id); });
-        list.appendChild(b);
+        var row = document.createElement('div');
+        row.className = 'adv-hist-row';
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'adv-hist-del';
+        x.textContent = '\u00d7';
+        x.setAttribute('aria-label', 'Delete ' + entry.title);
+        x.addEventListener('click', function () {
+          if (x.classList.contains('armed')) { deleteConversation(entry.id); return; }
+          x.classList.add('armed');
+          x.textContent = 'Delete?';
+          setTimeout(function () { x.classList.remove('armed'); x.textContent = '\u00d7'; }, 2500);
+        });
+        row.appendChild(b);
+        row.appendChild(x);
+        list.appendChild(row);
       })(all[i]);
     }
   }
@@ -2032,6 +2071,21 @@
     // engine to fall to.
     aiOnline: function () {
       return false;
+    },
+
+    // Saved conversations, for js/account.js to keep in step across devices.
+    chats: {
+      read: loadSessions,
+      write: function (all) {
+        storeSessions(all.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }));
+        var d = byId('advisor-history');
+        if (d && !d.hidden) renderHistory();
+      }
+    },
+    reloadVoice: function () {
+      try { voiceOn = localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { }
+      var b = byId('btn-voice');
+      if (b) b.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
     },
 
     // Exposed so the test harness can assert that the offline brain

@@ -18,8 +18,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Montserrat:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Italiana&display=swap" rel="stylesheet">
   <!-- Bumped with every deploy. js/updates.js compares this against
        version.json and offers a one tap refresh when they differ. -->
-  <meta name="app-version" content="71">
-  <link rel="stylesheet" href="style.css?v=51">
+  <meta name="app-version" content="72">
+  <link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
   <!-- Fixed atmosphere: realistic volumetric fog painted by js/fog.js on
@@ -55,6 +55,7 @@
         <div class="masthead-actions">
           <button id="btn-arrange" class="btn-ghost" type="button" aria-pressed="false">Arrange</button>
           <button id="btn-account" class="btn-ghost" type="button">Sign in</button>
+          <a id="btn-dashboard" class="btn-ghost" href="admin/" hidden>Dashboard</a>
         </div>
       </header>
 
@@ -152,7 +153,7 @@
         </section>
 
       </div>
-      <footer id="garage-foot"><a href="privacy.html">Privacy</a></footer>
+      <footer id="garage-foot"><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a></footer>
     </section>
 
     <!-- ============================ BUILD ============================ -->
@@ -575,26 +576,6 @@
         <div class="hairline"></div>
       </header>
 
-      <!-- AI Engine: the free brain behind the instruments. -->
-      <div class="panel clinic-panel" id="cl-ai-card">
-        <button class="clinic-head" id="cl-ai-head" type="button" aria-expanded="true">
-          <span>AI Engine</span>
-          <span class="clinic-sub">built in and on &middot; no setup needed</span>
-        </button>
-        <div class="clinic-body">
-          <p class="cl-copy">The AI is already running for you, no key and no
-          sign-up required. The instruments below carry this garage's full
-          diagnostic knowledge (fault trees, acoustic signatures, fluid
-          charts, fair-shop playbooks), and a frontier AI reasons over that
-          knowledge, reads your photos, and
-          writes your diagnosis live. Photos and prose are enabled, and if the
-          shared allowance is ever busy it falls back to the built-in knowledge
-          base, so it never stops working.</p>
-          <button id="cl-open-advisor" class="btn-secondary" type="button">Click here to use the Advisor</button>
-          <div id="cl-ai-msg" class="cl-note"></div>
-        </div>
-      </div>
-
       <!-- 1. Engine Whisperer -->
       <div class="panel clinic-panel">
         <button class="clinic-head" id="cl-ew-head" type="button" aria-expanded="true">
@@ -603,10 +584,8 @@
         </button>
         <div class="clinic-body">
           <p class="cl-copy">Your car is talking. Record the clunk, squeal,
-          tick, or hiss, or photograph the leak, and watch the AI reason
-          over real spectral evidence to tell you what is wrong, how urgent
-          it is, and exactly what to say at the counter so nobody
-          overcharges you.</p>
+          tick or hiss, or photograph the leak. You get what is probably
+          wrong, how urgent it is, and what to say at the shop.</p>
           <details class="cl-about">
             <summary>About this instrument</summary>
             <p>Every fault has a voiceprint. A worn belt screams one narrow
@@ -618,8 +597,7 @@
             matched against a built-in library of acoustic fault signatures
             with full playbooks: causes, urgency, fair-shop pricing
             behavior, free driveway checks, and the follow-up questions
-            that separate look-alike sounds. Then the AI engine composes
-            your diagnosis from that evidence, live, token by token. It is
+            that separate look-alike sounds. Val then writes it up in plain words. It is
             a hypothesis, not a verdict, and it says so: but you will walk
             into the shop knowing exactly what to ask for. Photos work the
             same way: fluid-color charts and wear-pattern guides feed the
@@ -980,30 +958,30 @@
        app.js toggles .run; pure decoration, pointer-events none. -->
   <div id="seam-wipe" aria-hidden="true"></div>
 
-  <script defer src="js/cloud.js?v=71"></script>
-  <script defer src="js/track.js?v=71"></script>
-  <script defer src="js/atmos.js?v=71"></script>
-  <script defer src="js/motion.js?v=71"></script>
-  <script defer src="js/fog.js?v=71"></script>
-  <script defer src="js/heroscene.js?v=71"></script>
-  <script defer src="js/orb.js?v=71"></script>
-  <script defer src="js/physics.js?v=71"></script>
-  <script defer src="js/car.js?v=71"></script>
-  <script defer src="js/cars.js?v=71"></script>
-  <script defer src="js/viewer.js?v=71"></script>
-  <script defer src="js/theater.js?v=71"></script>
-  <script defer src="js/windlab.js?v=71"></script>
-  <script defer src="js/duel.js?v=71"></script>
-  <script defer src="js/arrange.js?v=71"></script>
-  <script defer src="js/install.js?v=71"></script>
-  <script defer src="js/updates.js?v=71"></script>
-  <script defer src="js/speccard.js?v=71"></script>
-  <script defer src="js/knowledge.js?v=71"></script>
-  <script defer src="js/aiengine.js?v=71"></script>
-  <script defer src="js/clinic.js?v=71"></script>
-  <script defer src="js/advisor.js?v=71"></script>
-  <script defer src="js/app.js?v=71"></script>
-  <script defer src="js/account.js?v=71"></script>
-  <script defer src="js/intro.js?v=71"></script>
+  <script defer src="js/cloud.js?v=72"></script>
+  <script defer src="js/track.js?v=72"></script>
+  <script defer src="js/atmos.js?v=72"></script>
+  <script defer src="js/motion.js?v=72"></script>
+  <script defer src="js/fog.js?v=72"></script>
+  <script defer src="js/heroscene.js?v=72"></script>
+  <script defer src="js/orb.js?v=72"></script>
+  <script defer src="js/physics.js?v=72"></script>
+  <script defer src="js/car.js?v=72"></script>
+  <script defer src="js/cars.js?v=72"></script>
+  <script defer src="js/viewer.js?v=72"></script>
+  <script defer src="js/theater.js?v=72"></script>
+  <script defer src="js/windlab.js?v=72"></script>
+  <script defer src="js/duel.js?v=72"></script>
+  <script defer src="js/arrange.js?v=72"></script>
+  <script defer src="js/install.js?v=72"></script>
+  <script defer src="js/updates.js?v=72"></script>
+  <script defer src="js/speccard.js?v=72"></script>
+  <script defer src="js/knowledge.js?v=72"></script>
+  <script defer src="js/aiengine.js?v=72"></script>
+  <script defer src="js/clinic.js?v=72"></script>
+  <script defer src="js/advisor.js?v=72"></script>
+  <script defer src="js/app.js?v=72"></script>
+  <script defer src="js/account.js?v=72"></script>
+  <script defer src="js/intro.js?v=72"></script>
 </body>
 </html>

@@ -143,7 +143,10 @@
   var SNAP_W = 800;
   var SNAP_H = 450;
 
-  var MAX_CACHE = 4; // dispose beyond this many cached models (viewer + duel pair)
+  // How many parsed cars stay in memory. One car is up to 90 MB of textures and
+  // 700k triangles, and iPhones close a page that holds too many, so phones and
+  // tablets keep the one on stage and one more.
+  var MAX_CACHE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 2 : 4;
 
   // ---- lifecycle ----------------------------------------------------------
 
@@ -502,6 +505,7 @@
         try {
           var root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
           if (!root) throw new Error('empty gltf');
+          root = centreModel(root);
           prepareModel(root);
           state.cache[carEntry.id] = { scene: root, order: ++state.cacheOrder };
           pruneCache();
@@ -563,6 +567,33 @@
   // document base so it works from any served path.
   function resolveModelUrl(file) {
     return new URL(file, document.baseURI).href;
+  }
+
+  // Some downloaded models are not just the car, or are not built around their
+  // own middle. A floor and smoke 15 m wide made the McLaren F1 tiny, and the
+  // Apollo Project EVO sits 24 units from its origin, so the turntable swung it
+  // clean off the stage. Returns a group with only the car, centred in it.
+  function centreModel(scene) {
+    var junk = [];
+    scene.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      var m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (/^(floor|smoke|ground|backdrop)$/i.test((m && m.name) || '')) junk.push(o);
+    });
+    junk.forEach(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.parent) o.parent.remove(o);
+    });
+    var pivot = new THREE.Group();
+    pivot.add(scene);
+    var box = new THREE.Box3().setFromObject(pivot);
+    if (!box.isEmpty()) {
+      var c = new THREE.Vector3();
+      box.getCenter(c);
+      scene.position.x -= c.x;
+      scene.position.z -= c.z;
+    }
+    return pivot;
   }
 
   function prepareModel(root) {
@@ -1004,6 +1035,7 @@
           try {
             var root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
             if (!root) { resolve(null); return; }
+            root = centreModel(root);
             prepareModel(root);
             state.cache[carEntry.id] = { scene: root, order: ++state.cacheOrder };
             pruneCache();
@@ -1532,26 +1564,38 @@
       var cam = getCaptureCamera();
       if (!cam) return null;
 
-      // Fixed three-quarter beauty pose. Azimuth ~30deg from front, elevation
-      // ~12deg, framed with the same fit logic plus a little extra margin.
-      var center = state.frameCenter;
-      var radius = state.frameRadius || 1;
-      var fov = cam.fov * Math.PI / 180;
-      var dist = radius / Math.sin(fov / 2) * 1.15; // slightly more margin
+      // Just the car, always from the same angle: about 32 degrees off the
+      // nose, slightly above. Podium, floor, shadows and the turntable's
+      // current angle are put back afterwards.
+      var root = state.modelRoot;
+      var turned = root.rotation.y;
+      var hidden = state.scene.children.filter(function (o) {
+        return o !== root && !o.isLight && o.visible;
+      });
+      hidden.forEach(function (o) { o.visible = false; });
+      root.rotation.y = 0;
+      root.updateMatrixWorld(true);
 
-      var az = 30 * Math.PI / 180;   // from front (+z), swung toward +x
-      var el = 12 * Math.PI / 180;   // above the horizon
-      var dir = new THREE.Vector3(
-        Math.sin(az) * Math.cos(el),
-        Math.sin(el),
-        Math.cos(az) * Math.cos(el)
-      ).normalize();
-
+      var box = new THREE.Box3().setFromObject(root);
+      var center = box.getCenter(new THREE.Vector3());
+      var az = 32 * Math.PI / 180, el = 11 * Math.PI / 180;
+      var dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+      var right = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az));
+      var up = new THREE.Vector3().crossVectors(dir, right);
+      // Close enough that the car fills the frame, far enough that no corner
+      // of it is cut off.
+      var tanV = Math.tan(cam.fov * Math.PI / 360) * 0.95;
+      var tanH = tanV * SNAP_W / SNAP_H;
+      var dist = 1;
+      for (var k = 0; k < 8; k++) {
+        var p = new THREE.Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).sub(center);
+        dist = Math.max(dist, p.dot(dir) + Math.max(Math.abs(p.dot(right)) / tanH, Math.abs(p.dot(up)) / tanV));
+      }
       cam.aspect = SNAP_W / SNAP_H;
       cam.near = Math.max(0.05, dist / 100);
       cam.far = dist * 20;
-      cam.position.copy(center).addScaledVector(dir, dist);
       cam.up.set(0, 1, 0);
+      cam.position.copy(center).addScaledVector(dir, dist);
       cam.lookAt(center);
       cam.updateProjectionMatrix();
 
@@ -1567,6 +1611,8 @@
       } finally {
         // Always restore the live scene background no matter what happened.
         state.scene.background = prevBg;
+        root.rotation.y = turned;
+        hidden.forEach(function (o) { o.visible = true; });
       }
 
       // The offscreen render does not touch the live renderer, camera, or

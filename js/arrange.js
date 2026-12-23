@@ -91,6 +91,7 @@
     try {
       var ids = panels().map(function (el) { return el.id; });
       localStorage.setItem(KEY, JSON.stringify(ids));
+      window.dispatchEvent(new CustomEvent('valence-settings'));
     } catch (e) { }
   }
 
@@ -263,6 +264,8 @@
   }
 
   window.DashArrange = {
+    // Re-reads the saved order after an account brings one from another device.
+    apply: function () { if (board && !active) { applySavedOrder(); applySlots(); } },
     reset: function () {
       try { localStorage.removeItem(KEY); } catch (e) { }
     },

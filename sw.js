@@ -20,7 +20,7 @@
      addresses. MODELS and FONTS survive updates: they do not change.
    ============================================================ */
 
-var VERSION = 'v71';
+var VERSION = 'v72';
 var SHELL = 'valence-shell-' + VERSION;
 var MODELS = 'valence-models-v1';
 var FONTS = 'valence-fonts-v1';
@@ -28,7 +28,7 @@ var MAX_CARS = 8;
 
 // Files the page only asks for later, so they cannot be read out of it.
 var LATER = [
-  'manifest.webmanifest', 'privacy.html',
+  'manifest.webmanifest', 'privacy.html', 'credits.html',
   'vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/OrbitControls.js'
 ];
 
@@ -50,9 +50,14 @@ self.addEventListener('install', function (event) {
     }).then(function (html) {
       var found = (html.match(/(?:src|href)="(?:js|assets|icons|style)[^"]+"/g) || [])
         .map(function (m) { return m.split('"')[1]; });
-      var css = found.filter(function (u) { return u.indexOf('style.css') === 0; })[0];
-      return (css ? fetch(css, { cache: 'no-cache' }).then(function (r) { return r.text(); }) : Promise.resolve(''))
-        .then(function (text) {
+      function text(start) {
+        var u = found.filter(function (x) { return x.indexOf(start) === 0; })[0];
+        return u ? fetch(u, { cache: 'no-cache' }).then(function (r) { return r.text(); }) : Promise.resolve('');
+      }
+      return Promise.all([text('style.css'), text('js/cars.js')])
+        .then(function (both) {
+          var text = both[0];
+          (both[1].match(/id: '[^']+'/g) || []).forEach(function (m) { found.push('assets/cars/' + m.split("'")[1] + '.webp'); });
           var art = (text.match(/url\("(assets\/[^"]+)"\)/g) || []).map(function (m) { return m.split('"')[1]; });
           var all = found.concat(art, LATER).filter(function (u, i, a) { return a.indexOf(u) === i; });
           return Promise.all(all.map(function (u) { return save(cache, u); }));
